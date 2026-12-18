@@ -158,7 +158,6 @@ party_abbrev <- function(party) {
         party == "Republican" ~ "R",
         party == "Unenrolled" ~ "U",
         party == "Libertarian" ~ "L",
-        party == "Independent" ~ "I",
         party == "Green-Rainbow" ~ "GR",
         party == "Natural Law" ~ "NL",
         TRUE ~ "Other"
@@ -180,6 +179,15 @@ candidates <- read_csv(candidates_in_file,
     apply_candidate_id_mapping() %>%
     candidate_fixes() %>%
     mutate(party = replace_na(party, "None"),
+           ## Massachusetts' term for a candidate with no party is
+           ## "Unenrolled"; the source sometimes says "Independent"
+           ## (1990s, 2026) or combines the two. Exact matches only:
+           ## designations like "Independent Voters" or "United
+           ## Independent" are distinct political designations.
+           party = if_else(party %in% c("Independent",
+                                        "Unenrolled/Independent",
+                                        "Independent/Unenrolled"),
+                           "Unenrolled", party),
            party_abbr = party_abbrev(party),
            city_town = str_replace(city_state, ", MA", ""),
            display = candidate_display(name, party_abbr, city_town),
